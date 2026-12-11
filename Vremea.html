@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1530">
+<title>Vremea</title>
+<style>
+:root{--g:rgba(12,22,45,.34);--b:rgba(255,255,255,.22);--s:rgba(255,255,255,.82)}
+*{box-sizing:border-box;margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#fff;background:#0b1530;min-height:100vh;-webkit-font-smoothing:antialiased;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+.wrap{max-width:960px;margin:0 auto;padding:0 14px 40px}
+.bar{position:sticky;top:0;z-index:30;display:flex;gap:8px;padding:12px 0}
+.sb{position:relative;flex:1}
+.sb input{width:100%;height:46px;border-radius:23px;border:1px solid var(--b);background:rgba(255,255,255,.18);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:#fff;font-size:16px;padding:0 16px 0 42px;outline:none}
+.sb input::placeholder{color:var(--s)}
+.sb input:focus{border-color:rgba(255,255,255,.7)}
+.sb i{position:absolute;left:15px;top:12px;font-style:normal}
+.gps{width:46px;height:46px;border-radius:50%;border:1px solid var(--b);background:rgba(255,255,255,.18);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:#fff;font-size:20px;cursor:pointer}
+.gps:focus-visible,.sg button:focus-visible,.row:focus-visible{outline:2px solid #fff}
+.sg{position:absolute;left:0;right:0;top:52px;background:rgba(18,28,58,.88);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--b);border-radius:18px;overflow:hidden;display:none}
+.sg button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.1);color:#fff;padding:12px 16px;font-size:15px;cursor:pointer}
+.sg button:hover{background:rgba(255,255,255,.12)}
+.sg small{color:var(--s);margin-left:6px}
+.hero{text-align:center;padding:26px 0 10px;text-shadow:0 2px 18px rgba(0,0,0,.25)}
+#city{font-size:30px;font-weight:500}
+#temp{font-size:clamp(88px,22vw,128px);font-weight:200;line-height:1;margin:4px 0 0 12px}
+#desc{font-size:21px;font-weight:500}
+#hl{color:var(--s);margin-top:4px;font-size:17px}
+#alert{display:none;margin-top:14px;padding:12px 16px;border-radius:18px;background:rgba(255,170,60,.28);border:1px solid rgba(255,200,120,.5);font-weight:500}
+.card{background:var(--g);border:1px solid var(--b);backdrop-filter:blur(26px) saturate(150%);-webkit-backdrop-filter:blur(26px) saturate(150%);border-radius:24px;padding:16px;margin-top:14px;text-shadow:0 1px 8px rgba(0,0,0,.15)}
+.card h2{font-size:14px;font-weight:600;color:var(--s);margin-bottom:12px}
+.big{font-size:34px;font-weight:300}.big small{font-size:15px;color:var(--s);margin-left:8px}
+.cw{position:relative;height:220px}
+.hs{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.hs div{min-width:58px;text-align:center;font-size:15px;display:flex;flex-direction:column;gap:6px;align-items:center}
+.hs span{color:var(--s);font-size:13px}.hs em{font-style:normal;font-size:11px;color:#9fd4ff;height:12px}
+.row{display:grid;grid-template-columns:74px 34px 46px 34px 1fr 34px;align-items:center;gap:6px;width:100%;background:none;border:0;border-top:1px solid rgba(255,255,255,.14);color:#fff;font-size:16px;padding:11px 6px;cursor:pointer;border-radius:12px;text-align:left}
+.row.on{background:rgba(255,255,255,.16)}.row .p{color:#9fd4ff;font-size:12px;padding-left:10px;white-space:nowrap}.row .lo{color:var(--s);text-align:right}
+.rg{height:5px;border-radius:3px;background:rgba(255,255,255,.2);position:relative}
+.rg b{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#6fc3ff,#ffd479,#ff9a5a)}
+#dd{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14)}
+#dd h3{font-size:15px;font-weight:600;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
+.grid .card{margin:0}.grid .v{font-size:28px;font-weight:300}.grid .n{color:var(--s);font-size:13px;margin-top:4px}
+iframe{width:100%;height:clamp(320px,60vh,520px);border:0;border-radius:16px;background:rgba(0,0,0,.25)}
+a{color:#bfe3ff}footer{text-align:center;color:var(--s);font-size:12px;margin-top:22px}
+@media(min-width:760px){.cw{height:280px}.row{grid-template-columns:110px 40px 58px 44px 1fr 44px}}
+
+#bg{filter:saturate(1.05)}
+.scrim{position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.05) 40%,rgba(0,0,0,.28));transition:background 1s}
+body.light .scrim{background:linear-gradient(180deg,rgba(10,20,45,.38),rgba(10,20,45,.22) 40%,rgba(10,20,45,.45))}
+body.light .card{background:rgba(12,24,50,.46)}
+.hero,.card{text-shadow:0 1px 3px rgba(0,0,0,.45),0 2px 18px rgba(0,0,0,.25)}
+#icon{line-height:1;display:inline-block;filter:drop-shadow(0 6px 18px rgba(0,0,0,.3));margin-bottom:4px}
+.a-clear{animation:pulse 4s ease-in-out infinite}
+.a-cloud,.a-fog{animation:drift 6s ease-in-out infinite}
+.a-rain{animation:bob 1.6s ease-in-out infinite}
+.a-snow{animation:sway 3.5s ease-in-out infinite}
+.a-storm{animation:shake 3s ease-in-out infinite}
+@keyframes spin{to{rotate:360deg}}
+@keyframes pulse{50%{scale:1.08}}
+@keyframes drift{50%{translate:14px 0}}
+@keyframes bob{50%{translate:0 6px}}
+@keyframes sway{25%{rotate:-10deg}75%{rotate:10deg}}
+@keyframes shake{0%,88%,100%{translate:0}90%{translate:-4px 0}92%{translate:4px 0}94%{translate:-3px 0}}
+.rv{opacity:0;translate:0 24px;transition:opacity .7s ease,translate .7s cubic-bezier(.2,.8,.2,1)}
+.rv.in{opacity:1;translate:0 0}
+.pop{animation:popin .6s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes popin{from{opacity:0;scale:.85}}
+.hs div{animation:popin .5s both}
+.row{transition:background .25s,transform .25s}.row:hover{transform:translateX(4px);background:rgba(255,255,255,.1)}
+.grid .card{transition:transform .3s}.grid .card:hover{transform:translateY(-4px)}
+#snowpop{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(5,12,30,.7);backdrop-filter:blur(6px)}
+#snowpop.on{display:flex;animation:fade .4s both}
+@keyframes fade{from{opacity:0}}
+.sp{position:relative;overflow:hidden;width:100%;max-width:400px;border-radius:28px;padding:26px 22px 20px;text-align:center;background:linear-gradient(160deg,#4f7fc4,#1c2f6b);border:1px solid rgba(255,255,255,.35);box-shadow:0 30px 80px rgba(0,0,0,.45);animation:popin .7s cubic-bezier(.2,1.3,.4,1) both}
+.sp .fl{position:absolute;top:-20px;color:#fff;opacity:.8;animation:fall linear infinite;pointer-events:none}
+@keyframes fall{to{translate:0 520px;rotate:360deg}}
+.sp h3{font-size:18px;font-weight:600;margin-top:6px}
+.sp .cm{font-size:64px;font-weight:200;line-height:1.1;margin:8px 0 2px}
+.sp .cm small{font-size:22px}
+.sp p{color:var(--s);font-size:14px}
+.sb2{display:flex;align-items:flex-end;gap:5px;height:90px;margin:18px 0 6px}
+.sb2 div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;height:100%;font-size:10px;color:var(--s)}
+.sb2 i{display:block;width:100%;border-radius:6px 6px 3px 3px;background:linear-gradient(#fff,#bfe0ff);transform-origin:bottom;animation:grow .9s cubic-bezier(.2,.9,.3,1) both}
+@keyframes grow{from{scale:1 0}}
+.sp button{margin-top:14px;width:100%;height:46px;border-radius:23px;border:0;background:#fff;color:#16306b;font-size:16px;font-weight:600;cursor:pointer}
+.snowchip{display:none;margin:10px auto 0;padding:8px 14px;border-radius:20px;border:1px solid var(--b);background:rgba(255,255,255,.2);color:#fff;font-size:14px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;translate:0}}
+.wi{width:34px;height:34px;overflow:visible;filter:drop-shadow(0 3px 6px rgba(0,0,0,.25))}
+.wi.big{width:120px;height:120px}
+#icon{font-size:0}
+.i-sun{transform-box:fill-box;transform-origin:center;animation:spin 18s linear infinite}
+.i-moon{animation:pulse 5s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.i-tw{animation:tw 2s ease-in-out infinite}@keyframes tw{50%{opacity:.2}}
+.i-cld{animation:drift 7s ease-in-out infinite}.i-cld2{animation:drift 9s ease-in-out infinite reverse}
+.i-drop{animation:drop 1s linear infinite}@keyframes drop{from{translate:0 -6px;opacity:0}30%{opacity:1}to{translate:-2px 6px;opacity:0}}
+.i-flake{animation:flk 2.4s linear infinite}@keyframes flk{from{translate:0 -8px;opacity:0}30%{opacity:1}to{translate:3px 6px;opacity:0}}
+.i-fog{animation:drift 4s ease-in-out infinite}
+.i-bolt{animation:bolt 2.5s infinite}@keyframes bolt{0%,80%,100%{opacity:1}85%,92%{opacity:.15}}
+.hs .wi{width:32px;height:32px}
+.gps#star{font-size:22px;line-height:1}
+.gps#star.on{color:#ffd479;border-color:rgba(255,212,121,.7)}
+#fav{display:none;gap:8px;overflow-x:auto;padding:0 0 6px;scrollbar-width:none}
+#fav::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;border:1px solid var(--b);border-radius:20px;background:rgba(255,255,255,.18);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.chip.on{background:rgba(255,255,255,.34);border-color:rgba(255,255,255,.7)}
+.chip button{background:none;border:0;color:#fff;cursor:pointer;font-family:inherit}
+.chip .cn{font-size:14px;padding:9px 4px 9px 14px}
+.chip .cx{font-size:18px;line-height:1;color:var(--s);padding:6px 12px 8px 6px}
+.chip button:focus-visible{outline:2px solid #fff;border-radius:16px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="gSun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#ff9d2e"/></linearGradient>
+<linearGradient id="gMoon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe6"/><stop offset="1" stop-color="#c9d3ff"/></linearGradient>
+<linearGradient id="gCld" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d4e2f4"/></linearGradient>
+<linearGradient id="gCldD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3cfe0"/><stop offset="1" stop-color="#8d9bb3"/></linearGradient>
+<linearGradient id="gCldR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9c6da"/><stop offset="1" stop-color="#6f7f9b"/></linearGradient>
+</defs></svg><canvas id="bg"></canvas><div class="scrim"></div>
+<div class="wrap">
+ <div class="bar">
+  <div class="sb"><i>🔍</i><input id="q" type="search" placeholder="Caută oraș sau localitate" autocomplete="off" aria-label="Caută locație"><div class="sg" id="sg"></div></div>
+  <button class="gps" id="star" title="Salvează locația" aria-label="Salvează locația curentă" aria-pressed="false">☆</button>
+  <button class="gps" id="gps" title="Locația mea" aria-label="Folosește locația GPS">📍</button>
+ </div>
+ <div id="fav" aria-label="Locații salvate"></div>
+ <div class="hero"><div id="icon"></div><div id="city">Se încarcă…</div><div id="temp">–</div><div id="desc"></div><div id="hl"></div><button class="snowchip" id="snowchip">❄️ Vezi zăpada pe 10 zile</button></div>
+ <div id="alert"></div>
+ <section class="card"><h2>Următoarele 24 de ore</h2><div class="hs" id="hs"></div></section>
+ <section class="card"><h2>Precipitații în următoarele 10 zile</h2>
+  <div class="big" id="tot">–</div><div class="cw"><canvas id="c1"></canvas></div></section>
+ <section class="card"><h2>Prognoză 10 zile (apasă pe o zi pentru detalii)</h2><div id="days"></div>
+  <div id="dd"><h3 id="ddt"></h3><div class="cw"><canvas id="c2"></canvas></div></div></section>
+ <section class="card"><h2>Viteza vântului în următoarele 24 de ore</h2><div class="cw"><canvas id="c3"></canvas></div></section>
+ <div class="grid" id="det"></div>
+ <section class="card"><h2>Radar meteo (Windy), ultima oră și evoluție</h2><iframe id="rd" title="Radar Windy" loading="lazy"></iframe>
+  <p style="margin-top:8px;font-size:13px"><a id="rl" href="https://www.windy.com" target="_blank" rel="noopener">Deschide în windy.com</a></p></section>
+ <div id="snowpop" role="dialog" aria-modal="true" aria-labelledby="spt"><div class="sp" id="sp"></div></div>
+ <footer>Date: Open-Meteo · Radar: Windy · Unități metrice</footer>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const ZI=["Duminică","Luni","Marți","Miercuri","Joi","Vineri","Sâmbătă"],ZS=["Du","Lu","Ma","Mi","Jo","Vi","Sâ"],DIR=["N","NE","E","SE","S","SV","V","NV"];
+const W=c=>c==0?["Senin","☀️","clear"]:c==1?["Predominant senin","🌤️","clear"]:c==2?["Parțial noros","⛅","cloud"]:c==3?["Noros","☁️","cloud"]:c<=48?["Ceață","🌫️","fog"]:c<=57?["Burniță","🌦️","rain"]:c<=67?[c<66?"Ploaie":"Ploaie înghețată","🌧️","rain"]:c<=77?["Ninsoare","❄️","snow"]:c<=82?["Averse","🌦️","rain"]:c<=86?["Averse de zăpadă","🌨️","snow"]:["Furtună","⛈️","storm"];
+const S={sel:0};
+const SUN=(x,y,r)=>`<g class="i-sun"><g stroke="url(#gSun)" stroke-width="3" stroke-linecap="round">${[0,45,90,135,180,225,270,315].map(a=>`<line x1="${x}" y1="${y-r-5}" x2="${x}" y2="${y-r-11}" transform="rotate(${a} ${x} ${y})"/>`).join('')}</g><circle cx="${x}" cy="${y}" r="${r}" fill="url(#gSun)"/></g>`;
+const MOON=(x,y,r)=>`<path class="i-moon" d="M${x+r*.35} ${y-r}a${r} ${r} 0 1 0 ${r*.75} ${r*1.45}a${r*.8} ${r*.8} 0 0 1 -${r*.75} -${r*1.45}z" fill="url(#gMoon)"/>`;
+const CLD=(dx,dy,f,c)=>`<path class="${c||'i-cld'}" transform="translate(${dx} ${dy})" d="M18 50h30a11 11 0 0 0 1-22 15 15 0 0 0-29-3 11 11 0 0 0-2 25z" fill="${f}"/>`;
+function IC(code,day,cls){
+ const t=W(code)[2];let g='';
+ if(t=='clear'){g=code==1?(day?SUN(30,28,12):MOON(28,26,13))+CLD(10,6,'url(#gCld)'):(day?SUN(32,32,14):MOON(30,30,16)+'<circle cx="50" cy="14" r="1.4" fill="#fff" class="i-tw"/><circle cx="12" cy="20" r="1" fill="#fff" class="i-tw"/>')}
+ else if(t=='cloud')g=(code==2?(day?SUN(24,22,10):MOON(22,20,10)):CLD(-8,-8,'url(#gCldD)','i-cld2'))+CLD(4,4,'url(#gCld)');
+ else if(t=='fog')g=CLD(2,-6,'url(#gCld)')+[44,51,58].map((y,i)=>`<line class="i-fog" style="animation-delay:${i*.4}s" x1="${12+i*3}" y1="${y}" x2="${52-i*2}" y2="${y}" stroke="#dfe8f5" stroke-width="3" stroke-linecap="round"/>`).join('');
+ else if(t=='rain')g=CLD(2,-6,'url(#gCldR)')+[20,30,40].map((x,i)=>`<line class="i-drop" style="animation-delay:${i*.25}s" x1="${x}" y1="48" x2="${x-3}" y2="56" stroke="#6cc4ff" stroke-width="3" stroke-linecap="round"/>`).join('');
+ else if(t=='snow')g=CLD(2,-6,'url(#gCld)')+[20,32,44].map((x,i)=>`<text class="i-flake" style="animation-delay:${i*.5}s" x="${x}" y="58" font-size="11" fill="#fff" text-anchor="middle">❄</text>`).join('');
+ else g=CLD(2,-6,'url(#gCldR)')+'<path class="i-bolt" d="M34 42l-8 12h7l-4 10 11-14h-7l4-8z" fill="url(#gSun)"/>';
+ return `<svg class="wi ${cls||''}" viewBox="0 0 64 64" aria-hidden="true">${g}</svg>`;
+}
+const mins=s=>+s.slice(11,13)*60+ +s.slice(14,16);
+const R=Math.round;
+
+/* ===== Fundal dinamic (canvas) ===== */
+const cv=$('#bg'),cx=cv.getContext('2d'),RM=matchMedia('(prefers-reduced-motion:reduce)').matches,SP=RM?.25:1;
+let SPL=[],w,h,P=[],K={type:'clear',phase:'day',n:0,wind:5,t:[46,120,215],b:[140,200,248]},cur={t:[46,120,215],b:[140,200,248]},flash=0,stars=[],clouds=[];
+const PAL={day:[[46,120,215],[140,200,248]],dusk:[[62,72,145],[255,155,110]],night:[[6,10,30],[26,40,86]]};
+const GR={clear:0,cloud:.4,rain:.72,snow:.5,fog:.6,storm:.88};
+function mixc(c,g,dk){const l=.3*c[0]+.59*c[1]+.11*c[2];return c.map(v=>(v+(l-v)*g)*(1-dk*g))}
+function setBG(type,code,phase,wind){
+ const g=code==3?.55:(code==2?.22:GR[type]);
+ K.type=type;K.phase=phase;K.wind=wind;K.code=code;
+ const dk=phase=='night'?.2:.34;
+ K.t=mixc(PAL[phase][0],g,dk);K.b=mixc(PAL[phase][1],g,dk);
+ K.n=type=='rain'?(code<=57?70:(code==61||code==80)?150:(code==63||code==81)?230:320):type=='storm'?320:type=='snow'?(code==71||code==85?90:150):0;
+ seed();
+}
+function seed(){
+ w=cv.width=innerWidth;h=cv.height=innerHeight;
+ P=[];for(let i=0;i<K.n;i++)P.push({x:Math.random()*(w+200)-100,y:Math.random()*h,l:10+Math.random()*16,v:(K.type=='snow'?.6+Math.random()*1.2:12+Math.random()*10),r:1+Math.random()*2.6,ph:Math.random()*6.28});
+ stars=[];if(K.phase=='night'&&(K.type=='clear'||K.code==2))for(let i=0;i<120;i++)stars.push({x:Math.random()*w,y:Math.random()*h*.7,r:Math.random()*1.4+.2,ph:Math.random()*6.28});
+ const nc=K.type=='clear'?(K.code==1?2:0):K.code==2?5:K.type=='fog'?6:10;
+ clouds=[];for(let i=0;i<nc;i++)clouds.push({x:Math.random()*w,y:Math.random()*h*.65,r:120+Math.random()*180,v:.15+Math.random()*.35});
+}
+function frame(t){
+ for(let i=0;i<3;i++){cur.t[i]+=(K.t[i]-cur.t[i])*.04;cur.b[i]+=(K.b[i]-cur.b[i])*.04}
+ const g=cx.createLinearGradient(0,0,0,h),f=a=>`rgb(${a.map(Math.round)})`;
+ g.addColorStop(0,f(cur.t));g.addColorStop(1,f(cur.b));cx.fillStyle=g;cx.fillRect(0,0,w,h);
+ const night=K.phase=='night';
+ if(K.type=='clear'||K.code==2||K.code==1){
+  const sx=w*.8,sy=h*.17+Math.sin(t/9000)*6,r=night?60:140;
+  const sg=cx.createRadialGradient(sx,sy,0,sx,sy,r*2.2);
+  sg.addColorStop(0,night?'rgba(220,230,255,.35)':K.phase=='dusk'?'rgba(255,190,120,.7)':'rgba(255,245,200,.8)');sg.addColorStop(1,'rgba(255,255,255,0)');
+  cx.fillStyle=sg;cx.fillRect(0,0,w,h);
+  cx.beginPath();cx.arc(sx,sy,night?24:34,0,6.3);cx.fillStyle=night?'#eef2ff':'#fff7d6';cx.fill();
+ }
+ for(const s of stars){cx.globalAlpha=.4+.6*Math.abs(Math.sin(t/1200*SP+s.ph));cx.fillStyle='#fff';cx.beginPath();cx.arc(s.x,s.y,s.r,0,6.3);cx.fill()}
+ cx.globalAlpha=1;
+ const dark=K.type=='rain'||K.type=='storm',cc=night?'70,82,120':dark?'80,90,108':'255,255,255',ca=dark?.3:K.type=='fog'?.34:.2;
+ for(const c of clouds){
+  c.x+=c.v*SP;if(c.x-c.r*1.8>w)c.x=-c.r*1.8;
+  cx.save();cx.translate(c.x,c.y);cx.scale(1.9,1);
+  const cg=cx.createRadialGradient(0,0,0,0,0,c.r);cg.addColorStop(0,`rgba(${cc},${ca})`);cg.addColorStop(1,`rgba(${cc},0)`);
+  cx.fillStyle=cg;cx.fillRect(-c.r,-c.r,c.r*2,c.r*2);cx.restore();
+ }
+ if(K.n){
+  const sl=Math.min(K.wind/3,9);
+  if(K.type=='snow'){cx.fillStyle='rgba(255,255,255,.85)';
+   for(const p of P){p.y+=p.v*SP;p.x+=Math.sin(t/900+p.ph)*.6+sl*.1;if(p.y>h){p.y=-5;p.x=Math.random()*w}if(p.x>w+10)p.x=-10;
+    cx.globalAlpha=.5+p.r/6;cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.3);cx.fill()}cx.globalAlpha=1;
+  }else{
+   cx.strokeStyle='rgba(200,225,255,.5)';cx.lineWidth=1.2;cx.beginPath();
+   for(const p of P){p.y+=p.v*SP;p.x-=sl*.35*SP;if(p.y>h){if(Math.random()<.5)SPL.push({x:p.x,y:h-2-Math.random()*30,r:1,a:.6});p.y=-20;p.x=Math.random()*(w+200)-100}
+    cx.moveTo(p.x,p.y);cx.lineTo(p.x+sl*.5,p.y+p.l)}
+   cx.stroke();
+   cx.strokeStyle='rgba(210,230,255,.6)';for(let k=SPL.length-1;k>=0;k--){const s=SPL[k];s.r+=.6;s.a-=.04;if(s.a<=0){SPL.splice(k,1);continue}cx.globalAlpha=s.a;cx.beginPath();cx.ellipse(s.x,s.y,s.r*2,s.r*.6,0,0,6.3);cx.stroke()}cx.globalAlpha=1;
+  }
+ }
+ if(K.type=='storm'&&!RM){if(flash<=0&&Math.random()<.004)flash=1;if(flash>0){cx.fillStyle=`rgba(235,240,255,${flash*.55})`;cx.fillRect(0,0,w,h);flash-=.07}}
+ if(!RM)requestAnimationFrame(frame);
+}
+addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(seed,200)});
+seed();requestAnimationFrame(frame);
+
+/* ===== Grafice ===== */
+const CH={};
+if(window.Chart){Chart.defaults.color='rgba(255,255,255,.8)';Chart.defaults.font.family='-apple-system,"Segoe UI",Roboto,sans-serif'}
+function mk(id,cfg){if(!window.Chart)return;CH[id]&&CH[id].destroy();CH[id]=new Chart($('#'+id),cfg)}
+const ax=x=>Object.assign({grid:{color:'rgba(255,255,255,.1)'},border:{display:false},ticks:{color:'rgba(255,255,255,.75)',maxTicksLimit:8}},x||{});
+const opt=(sc,lg)=>({responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:!!lg,labels:{usePointStyle:true,boxWidth:8}},tooltip:{backgroundColor:'rgba(15,25,50,.9)'}},scales:sc});
+
+function drawDetail(){
+ const H=S.d.hourly,D=S.d.daily,d=S.sel,a=d==0?S.i:d*24,sl=x=>x.slice(a,a+24);
+ const lb=sl(H.time).map(t=>t.slice(11,16));
+ $('#ddt').textContent='Temperatură și precipitații · '+(d==0?'Azi, de acum':ZI[new Date(D.time[d]+'T12:00').getDay()]+' '+D.time[d].slice(8)+'.'+D.time[d].slice(5,7));
+ mk('c2',{type:'bar',data:{labels:lb,datasets:[
+  {type:'line',label:'Temperatură (°C)',data:sl(H.temperature_2m),borderColor:'#ffd479',backgroundColor:'#ffd479',tension:.4,pointRadius:0,yAxisID:'y',order:0},
+  {label:'Precipitații (mm)',data:sl(H.precipitation),backgroundColor:'rgba(120,190,255,.85)',borderRadius:5,yAxisID:'y1',order:1}]},
+  options:opt({x:ax(),y:ax({position:'left'}),y1:ax({position:'right',beginAtZero:true,suggestedMax:2,grid:{drawOnChartArea:false}})},1)});
+}
+function drawDays(){
+ const D=S.d.daily,mn=Math.min(...D.temperature_2m_min),mx=Math.max(...D.temperature_2m_max);
+ $('#days').innerHTML=D.time.map((s,i)=>{const o=W(D.weather_code[i]),l=(D.temperature_2m_min[i]-mn)/(mx-mn||1)*100,wd=(D.temperature_2m_max[i]-D.temperature_2m_min[i])/(mx-mn||1)*100,p=D.precipitation_probability_max[i];
+  return `<button class="row${i==S.sel?' on':''}" data-i="${i}"><span>${i?ZI[new Date(s+'T12:00').getDay()]:'Azi'}</span><span>${IC(D.weather_code[i],1)}</span><span class="p">${p>=20?p+'%':''}</span><span class="lo">${R(D.temperature_2m_min[i])}°</span><span class="rg"><b style="left:${l}%;width:${Math.max(wd,6)}%"></b></span><span>${R(D.temperature_2m_max[i])}°</span></button>`}).join('');
+}
+$('#days').addEventListener('click',e=>{const b=e.target.closest('.row');if(!b)return;S.sel=+b.dataset.i;drawDays();drawDetail();$('#dd').scrollIntoView({behavior:'smooth',block:'nearest'})});
+
+/* ===== Randare ===== */
+function render(){
+ const d=S.d,c=d.current,H=d.hourly,D=d.daily,i=S.i,o=W(c.weather_code);
+ const ic=$('#icon');ic.className='';ic.innerHTML=IC(c.weather_code,c.is_day,'big');void ic.offsetWidth;ic.className='a-'+o[2];
+ document.body.classList.toggle('light',(o[2]=='snow'||o[2]=='fog'||o[2]=='cloud')&&c.is_day);
+ $('#city').textContent=S.name;$('#temp').textContent=R(c.temperature_2m)+'°';$('#desc').textContent=o[0];
+ $('#hl').textContent='Max '+R(D.temperature_2m_max[0])+'° / Min '+R(D.temperature_2m_min[0])+'°  ·  Se simte ca '+R(c.apparent_temperature)+'°';
+ const r6=H.precipitation.slice(i,i+6).reduce((a,b)=>a+b,0),al=$('#alert');
+ if(r6>2){al.style.display='block';al.textContent='⚠️ Atenție: se așteaptă aproximativ '+r6.toFixed(1)+' mm de precipitații în următoarele 6 ore.'}else al.style.display='none';
+ $('#hs').innerHTML=H.time.slice(i,i+24).map((t,k)=>{const j=i+k,x=W(H.weather_code[j]),p=H.precipitation_probability[j];
+  return `<div><span>${k?t.slice(11,13)+':00':'Acum'}</span><em>${p>=30?p+'%':''}</em>${IC(H.weather_code[j],H.is_day[j])}<b style="font-weight:500">${R(H.temperature_2m[j])}°</b></div>`}).join('');
+ const tot=D.precipitation_sum.reduce((a,b)=>a+b,0);
+ $('#tot').innerHTML=tot.toFixed(1)+' mm<small>total în 10 zile · '+D.precipitation_sum.filter(v=>v>=1).length+' zile cu ploaie</small>';
+ mk('c1',{type:'bar',data:{labels:D.time.map((s,k)=>ZS[new Date(s+'T12:00').getDay()]+' '+s.slice(8)),datasets:[{label:'Precipitații (mm)',data:D.precipitation_sum,backgroundColor:'rgba(120,190,255,.85)',borderRadius:8}]},options:opt({x:ax(),y:ax({beginAtZero:true,suggestedMax:3})})});
+ drawDays();drawDetail();
+ const a=i,lb=H.time.slice(a,a+24).map(t=>t.slice(11,16));
+ mk('c3',{type:'line',data:{labels:lb,datasets:[
+  {label:'Vânt (km/h)',data:H.wind_speed_10m.slice(a,a+24),borderColor:'#8ff0d0',backgroundColor:'rgba(143,240,208,.22)',fill:true,tension:.4,pointRadius:0},
+  {label:'Rafale (km/h)',data:H.wind_gusts_10m.slice(a,a+24),borderColor:'#ffffff',borderDash:[5,5],tension:.4,pointRadius:0}]},options:opt({x:ax(),y:ax({beginAtZero:true})},1)});
+ const vis=H.visibility[i]/1000,uv=D.uv_index_max[0];
+ const cards=[['Vânt',R(c.wind_speed_10m)+' km/h',DIR[R(c.wind_direction_10m/45)%8]],['Umiditate',c.relative_humidity_2m+'%',c.relative_humidity_2m>80?'Aer umed':c.relative_humidity_2m<35?'Aer uscat':'Confortabil'],['Presiune',R(c.pressure_msl)+' hPa',''],['Indice UV',R(uv),uv<3?'Scăzut':uv<6?'Moderat':uv<8?'Ridicat':'Foarte ridicat'],['Vizibilitate',(vis>=10?R(vis):vis.toFixed(1))+' km',''],['Răsărit',D.sunrise[0].slice(11,16),''],['Apus',D.sunset[0].slice(11,16),''],['Se simte ca',R(c.apparent_temperature)+'°','']];
+ $('#det').innerHTML=cards.map(x=>`<div class="card"><h2>${x[0]}</h2><div class="v">${x[1]}</div><div class="n">${x[2]}</div></div>`).join('');
+ const la=S.lat.toFixed(3),lo=S.lon.toFixed(3);
+ const u=`https://embed.windy.com/embed2.html?lat=${la}&lon=${lo}&detailLat=${la}&detailLon=${lo}&zoom=7&level=surface&overlay=radar&product=radar&menu=&message=true&marker=true&calendar=now&type=map&location=coordinates&detail=&metricWind=km%2Fh&metricTemp=%C2%B0C&radarRange=-1`;
+ if($('#rd').dataset.u!=u){$('#rd').dataset.u=u;$('#rd').src=u}
+ $('#rl').href=`https://www.windy.com/${la}/${lo}?radar,${la},${lo},7`;
+ const sr=mins(D.sunrise[0]),ss=mins(D.sunset[0]),nm=mins(c.time),near=Math.abs(nm-sr)<50||Math.abs(nm-ss)<50;
+ snowCheck(o[2]);reveal();
+ setBG(o[2],c.weather_code,near?'dusk':c.is_day?'day':'night',c.wind_speed_10m);
+}
+function snowCheck(type){
+ const D=S.d.daily,sn=D.snowfall_sum||[],tot=sn.reduce((a,b)=>a+(b||0),0),chip=$('#snowchip');
+ if(tot<=0&&type!='snow'){chip.style.display='none';return}
+ chip.style.display='inline-block';chip.textContent='❄️ '+tot.toFixed(1)+' cm de zăpadă în 10 zile';
+ const key='snowpop_'+S.name+'_'+D.time[0];
+ if(type=='snow'&&!sessionStorage.getItem(key)){sessionStorage.setItem(key,1);showSnow()}
+}
+function showSnow(){
+ const D=S.d.daily,sn=(D.snowfall_sum||[]).map(v=>v||0),tot=sn.reduce((a,b)=>a+b,0),mx=Math.max(...sn,.1),days=sn.filter(v=>v>=.5).length;
+ let fl='';for(let i=0;i<22;i++)fl+=`<span class="fl" style="left:${Math.random()*100}%;font-size:${8+Math.random()*14}px;animation-duration:${4+Math.random()*5}s;animation-delay:-${Math.random()*6}s">❄</span>`;
+ $('#sp').innerHTML=fl+`<div style="font-size:44px">🌨️</div><h3 id="spt">Ninge în ${S.name}!</h3><div class="cm">${tot.toFixed(1)}<small> cm</small></div><p>zăpadă estimată în următoarele 10 zile · ${days} zile cu ninsoare</p>
+ <div class="sb2">${sn.map((v,i)=>`<div><span>${v>=.1?v.toFixed(1):''}</span><i style="height:${Math.max(v/mx*70,2)}px;animation-delay:${i*.07}s;opacity:${v>0?1:.25}"></i>${ZS[new Date(D.time[i]+'T12:00').getDay()]}</div>`).join('')}</div>
+ <button id="spc">Am înțeles</button>`;
+ $('#snowpop').classList.add('on');$('#spc').focus();
+}
+function hideSnow(){$('#snowpop').classList.remove('on')}
+$('#snowpop').addEventListener('click',e=>{if(e.target.id=='snowpop'||e.target.id=='spc')hideSnow()});
+addEventListener('keydown',e=>{if(e.key=='Escape')hideSnow()});
+$('#snowchip').addEventListener('click',showSnow);
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.08});
+function reveal(){document.querySelectorAll('.hero,#alert,.wrap>section.card,.grid .card').forEach((el,k)=>{if(!el.classList.contains('rv')){el.classList.add('rv');el.style.transitionDelay=Math.min(k,6)*.06+'s';io.observe(el)}})}
+async function load(lat,lon,name){
+ S.lat=lat;S.lon=lon;S.name=name;S.sel=0;$('#city').textContent=name;if(typeof drawFav=='function'&&typeof FAV!='undefined')drawFav();
+ try{localStorage.setItem('vremea_loc',JSON.stringify({lat,lon,name}))}catch(e){}
+ try{
+  const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,weather_code,pressure_msl,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_gusts_10m,visibility,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,snowfall_sum,sunrise,sunset,uv_index_max&forecast_days=10&timezone=auto`);
+  if(!r.ok)throw 0;S.d=await r.json();
+  S.i=Math.max(0,S.d.hourly.time.indexOf(S.d.current.time.slice(0,13)+':00'));render();
+ }catch(e){$('#desc').textContent='Nu am putut încărca datele. Verifică conexiunea la internet.'}
+}
+
+/* ===== Căutare + GPS ===== */
+const q=$('#q'),sg=$('#sg');let tm,res=[];
+q.addEventListener('input',()=>{clearTimeout(tm);const v=q.value.trim();if(v.length<2){sg.style.display='none';return}
+ tm=setTimeout(async()=>{try{const r=await(await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(v)}&count=6&language=ro`)).json();
+  res=r.results||[];sg.textContent='';
+  if(!res.length){const b=document.createElement('button');b.textContent='Niciun rezultat';sg.appendChild(b)}
+  res.forEach((x,i)=>{const b=document.createElement('button');b.dataset.i=i;b.textContent=x.name;const s=document.createElement('small');s.textContent=[x.admin1,x.country].filter(Boolean).join(', ');b.appendChild(s);sg.appendChild(b)});
+  sg.style.display='block'}catch(e){}},250)});
+function pick(x){sg.style.display='none';q.value='';q.blur();load(x.latitude,x.longitude,x.name)}
+sg.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&res[b.dataset.i])pick(res[b.dataset.i])});
+q.addEventListener('keydown',e=>{if(e.key=='Enter'&&res[0]&&sg.style.display=='block')pick(res[0]);if(e.key=='Escape')sg.style.display='none'});
+document.addEventListener('click',e=>{if(!e.target.closest('.sb'))sg.style.display='none'});
+$('#gps').addEventListener('click',()=>{
+ if(!navigator.geolocation){alert('Browserul nu suportă geolocalizarea.');return}
+ $('#city').textContent='Caut locația…';
+ navigator.geolocation.getCurrentPosition(async p=>{const la=p.coords.latitude,lo=p.coords.longitude;let n='Locația mea';
+  try{const j=await(await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${la}&longitude=${lo}&localityLanguage=ro`)).json();n=j.city||j.locality||n}catch(e){}
+  load(la,lo,n)},()=>{alert('Nu am putut obține locația. Permite accesul la locație în browser.');S.name?$('#city').textContent=S.name:load(44.4268,26.1025,'București')},{enableHighAccuracy:true,timeout:10000});
+});
+
+/* ===== Locații salvate ===== */
+let FAV=[];try{const a=JSON.parse(localStorage.getItem('vremea_fav'));if(Array.isArray(a))FAV=a.filter(x=>x&&typeof x.lat=='number'&&typeof x.lon=='number'&&typeof x.name=='string').slice(0,30)}catch(e){}
+const same=(a,b)=>Math.abs(a.lat-b.lat)<.01&&Math.abs(a.lon-b.lon)<.01;
+const saveFav=()=>{try{localStorage.setItem('vremea_fav',JSON.stringify(FAV))}catch(e){}};
+function drawFav(){
+ const box=$('#fav'),cur=S.lat!=null?{lat:S.lat,lon:S.lon}:null,on=!!cur&&FAV.some(f=>same(f,cur)),st=$('#star');
+ st.textContent=on?'★':'☆';st.classList.toggle('on',on);st.setAttribute('aria-pressed',on);
+ st.title=on?'Șterge din locațiile salvate':'Salvează locația';st.setAttribute('aria-label',st.title);
+ box.textContent='';box.style.display=FAV.length?'flex':'none';
+ FAV.forEach((f,i)=>{const c=document.createElement('div');c.className='chip'+(cur&&same(f,cur)?' on':'');
+  const b=document.createElement('button');b.className='cn';b.dataset.i=i;b.textContent=f.name;
+  const x=document.createElement('button');x.className='cx';x.dataset.i=i;x.textContent='×';x.setAttribute('aria-label','Șterge '+f.name);
+  c.append(b,x);box.appendChild(c)});
+}
+$('#star').addEventListener('click',()=>{if(S.lat==null)return;const cur={lat:S.lat,lon:S.lon,name:S.name},k=FAV.findIndex(f=>same(f,cur));
+ if(k>=0)FAV.splice(k,1);else FAV.push(cur);FAV=FAV.slice(-30);saveFav();drawFav()});
+$('#fav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,f=FAV[i];if(!f)return;
+ if(b.classList.contains('cx')){FAV.splice(i,1);saveFav();drawFav()}else if(!(S.lat!=null&&same(f,S))){load(f.lat,f.lon,f.name)}});
+drawFav();
+
+let st=null;try{st=JSON.parse(localStorage.getItem('vremea_loc'))}catch(e){}
+st&&typeof st.lat=='number'?load(st.lat,st.lon,String(st.name)):load(44.4268,26.1025,'București');
+setInterval(()=>S.name&&load(S.lat,S.lon,S.name),15*60*1000);
+</script>
+</body>
+</html>
